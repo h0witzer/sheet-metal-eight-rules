@@ -65,6 +65,8 @@ the others.
 
 ## What is not covered
 
+- The tools. No flange, tab or hem is modelled here. The proofs start from a finished sheet: a surface with its marks. That
+  every tool can be described that way is a requirement of the contract (5.2), not something proved here.
 - What a round looks like, where a lap ends, and which flats a piece of metal has are given to the rules here. The rules do
   not work them out. So the hoop and flat ring line in Rule 7 is not here, only the closed tube.
 - Rule 6 also lets an engine refuse what section 9 lists as not done yet. That reason is not here.
