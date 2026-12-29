@@ -9,6 +9,7 @@ the page, one by one.
 
 * `one_answer`          two engines that both keep the eight rules make the same part
 * `an_answer`           the rules never contradict each other: there is always an answer
+* `one_solid`           the same for the solid alone: nothing about a flat is asked, so it holds for a part that has none
 * `each_rule_needed`    (in `Needed.lean`) leave out any one rule, and some part has two answers
 * `solid_from_six`      the solid follows from rules 1 to 6: neither the flat nor the bend curve can move it
 * `gap_kept`, `just_far_enough`   what Rule 3 promises
@@ -113,6 +114,9 @@ variable (d : Sheet)
 def Goes (s : d.Spot) (b : d.Bend) (f : Fiber) : Prop :=
   f ∈ d.round b ∧ ∀ h ∈ d.round b, dist (d.drawn s).foot f.foot ≤ dist (d.drawn s).foot h.foot
 
+/-- The round takes this place: it is on the strip of the bend, or past an end of it. -/
+def Takes (b : d.Bend) (s : d.Spot) : Prop := d.role s = .strip b ∨ ∃ v, d.role s = .past v ∧ d.bendAt v = b
+
 /-- How far back two places are that are nearer than a gap to each other, on the two sides of one rip, one of them square to `l`. It is the
 less far back of the two that counts: that one has to go. -/
 def levels (form : d.Spot → Fiber) (l : d.Line) : Set ℝ :=
@@ -191,33 +195,35 @@ def Same (b : Answer d) : Prop :=
 
 end Answer
 
-/-- What the geometry has to give the rules. Each line is proved elsewhere for the shapes named there, and is an assumption for all others.
--/
-structure Sheet.Sound (d : Sheet) : Prop where
-  /-- A place has one nearest point on a round. `nearest_on_round`: for every bend between flat panels. -/
-  one_nearest : ∀ {s b f h}, d.Goes s b f → d.Goes s b h → f = h
+/-- What the geometry has to give the rules for the solid. Nothing in it is about a flat. `Surface.lean` proves it for panels of any shape. -/
+structure Sheet.Shaped (d : Sheet) : Prop where
+  /-- A place that a round takes has one nearest point on it. -/
+  one_nearest : ∀ {s b f h}, d.Takes b s → d.Goes s b f → d.Goes s b h → f = h
   some_nearest : ∀ s, (∀ b, d.role s = .strip b → ∃ f, d.Goes s b f) ∧
     ∀ v, d.role s = .past v → d.follows v → ∃ f, d.Goes s (d.bendAt v) f
-  /-- The two sides of a rip come together at its line and leave each other farther back. `Corner.lean`: for two flat panels at any turn. -/
+  /-- The two sides of a rip come together at its line, and they are not endless. -/
   rips : ∀ a : Answer d, a.Rule2 → a.Rule4 → ∀ l, match d.runs (d.rip l) with
     | none => (d.levels a.form l).Nonempty ∧ BddAbove (d.levels a.form l)
     | some c => (d.reach a.form l c).Nonempty ∧ BddAbove (d.reach a.form l c)
-  /-- The least stretch has one shape. `Patches.one_flat`: for all metal that does not stretch. -/
-  one_flat : ∀ (a : Answer d) s L L', a.Flat s L → a.Flat s L' → ∃ p q : ℂ, ‖p‖ = 1 ∧ ∀ t, a.Body s t → L' t = p * L t + q
+
+/-- And what it has to give them for the flat as well. -/
+structure Sheet.Sound (d : Sheet) : Prop extends Sheet.Shaped d where
+  /-- The least stretch has one shape. `Patches.one_flat`: for all metal that does not stretch. It is an assumption for metal that does. -/
+  one_flat : ∀ a : Answer d, (∀ i, a.Rule i) → ∀ s L L', a.Flat s L → a.Flat s L' → ∃ p q : ℂ, ‖p‖ = 1 ∧ ∀ t, a.Body s t → L' t = p * L t + q
 
 namespace Answer
 variable {d : Sheet}
 
 /-! ## One answer -/
 
-theorem same_form (ok : d.Sound) {a b : Answer d} (a2 : a.Rule2) (a4 : a.Rule4) (b2 : b.Rule2) (b4 : b.Rule4) : a.form = b.form := by
+theorem same_form (ok : d.Shaped) {a b : Answer d} (a2 : a.Rule2) (a4 : a.Rule4) (b2 : b.Rule2) (b4 : b.Rule4) : a.form = b.form := by
   funext s
   cases r : d.role s with
   | panel => rw [(a2 s).1 r, (b2 s).1 r]
-  | strip e => exact ok.one_nearest ((a2 s).2 e r) ((b2 s).2 e r)
+  | strip e => exact ok.one_nearest (.inl r) ((a2 s).2 e r) ((b2 s).2 e r)
   | past v =>
     by_cases m : d.follows v
-    · exact ok.one_nearest ((a4 s v r).1 m) ((b4 s v r).1 m)
+    · exact ok.one_nearest (.inr ⟨v, r, rfl⟩) ((a4 s v r).1 m) ((b4 s v r).1 m)
     · rw [(a4 s v r).2 m, (b4 s v r).2 m]
 
 theorem same_stop {a b : Answer d} (f : a.form = b.form) (a3 : a.Rule3) (b3 : b.Rule3) : a.stop = b.stop := by
@@ -252,7 +258,7 @@ theorem same_left {a b : Answer d} (f : a.form = b.form) (s : a.stop = b.stop) (
 
 /-- **The solid and the refusal follow from rules 1 to 6 alone.** Two engines that keep those make the same solid, whatever their flats
 and their bend curves are (4.7, 5.1, 7.2). -/
-theorem solid_from_six (ok : d.Sound) {a b : Answer d}
+theorem solid_from_six (ok : d.Shaped) {a b : Answer d}
     (ha : a.Rule1 ∧ a.Rule2 ∧ a.Rule3 ∧ a.Rule4 ∧ a.Rule5 ∧ a.Rule6)
     (hb : b.Rule1 ∧ b.Rule2 ∧ b.Rule3 ∧ b.Rule4 ∧ b.Rule5 ∧ b.Rule6) :
     a.solid = b.solid ∧ (a.refused ↔ b.refused) ∧ a.left = b.left := by
@@ -274,7 +280,7 @@ theorem all {a : Answer d} (h : ∀ i, a.Rule i) :
 theorem one_answer (ok : d.Sound) {a b : Answer d} (ha : ∀ i, a.Rule i) (hb : ∀ i, b.Rule i) : a.Same b := by
   obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8⟩ := all ha
   obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩ := all hb
-  obtain ⟨so, re, l⟩ := solid_from_six ok ⟨a1, a2, a3, a4, a5, a6⟩ ⟨b1, b2, b3, b4, b5, b6⟩
+  obtain ⟨so, re, l⟩ := solid_from_six ok.toShaped ⟨a1, a2, a3, a4, a5, a6⟩ ⟨b1, b2, b3, b4, b5, b6⟩
   refine ⟨so, re, fun s hs => ?_⟩
   have len : a.length = b.length := funext fun e => by rw [a8, b8]
   have body : a.Body = b.Body := by unfold Body; rw [l]
@@ -289,7 +295,7 @@ theorem one_answer (ok : d.Sound) {a b : Answer d} (ha : ∀ i, a.Rule i) (hb : 
   | some L =>
     cases eb : b.flat s with
     | none => simp only [ea] at x; simp only [eb] at y; exact absurd ⟨L, fl ▸ x⟩ y
-    | some L' => simp only [ea] at x; simp only [eb] at y; exact ok.one_flat a s L L' x (fl ▸ y)
+    | some L' => simp only [ea] at x; simp only [eb] at y; exact ok.one_flat a ha s L L' x (fl ▸ y)
 
 /-! ## An answer -/
 
@@ -321,8 +327,8 @@ def cuts (d : Sheet) (form : d.Spot → Fiber) (stop : d.Line → Bool → ℝ) 
 
 noncomputable def lengths (d : Sheet) (b : d.Bend) : ℝ := bendLength (d.turn b) (d.radius b) d.T
 
-/-- **The rules never contradict each other:** every sheet has an answer that keeps all eight. -/
-theorem an_answer (ok : d.Sound) : ∃ a : Answer d, ∀ i, a.Rule i := by
+/-- **The rules never contradict each other:** every sheet has an answer that keeps all eight, also if it has no flat. -/
+theorem made (ok : d.Shaped) : ∃ a : Answer d, ∀ i, a.Rule i := by
   have f : ∀ s, ∃ f, (d.role s = .panel → f = d.drawn s) ∧ (∀ b, d.role s = .strip b → d.Goes s b f) ∧
       ∀ v, d.role s = .past v → (d.follows v → d.Goes s (d.bendAt v) f) ∧ (¬ d.follows v → f = d.drawn s) := by
     intro s
@@ -366,6 +372,21 @@ theorem an_answer (ok : d.Sound) : ∃ a : Answer d, ∀ i, a.Rule i := by
   · exact finish6
   · exact finish7
   · exact fun _ => rfl
+
+theorem an_answer (ok : d.Sound) : ∃ a : Answer d, ∀ i, a.Rule i := made ok.toShaped
+
+/-- **One solid.** Two engines that keep the rules make the same solid and refuse the same parts. Nothing about a flat is asked. -/
+theorem one_solid (ok : d.Shaped) : (∃ a : Answer d, ∀ i, a.Rule i) ∧
+    ∀ a b : Answer d, (∀ i, a.Rule i) → (∀ i, b.Rule i) → a.solid = b.solid ∧ (a.refused ↔ b.refused) := by
+  refine ⟨made ok, fun a b ha hb => ?_⟩
+  obtain ⟨a1, a2, a3, a4, a5, a6, _, _⟩ := all ha
+  obtain ⟨b1, b2, b3, b4, b5, b6, _, _⟩ := all hb
+  obtain ⟨s, r, _⟩ := solid_from_six ok ⟨a1, a2, a3, a4, a5, a6⟩ ⟨b1, b2, b3, b4, b5, b6⟩
+  exact ⟨s, r⟩
+
+/-- If a sheet cannot lie flat, then that is its one answer for the flat. -/
+theorem one_answer_with_no_flat (ok : d.Shaped) (none_lies : ∀ a : Answer d, (∀ i, a.Rule i) → ∀ s L, ¬ a.Flat s L) : d.Sound :=
+  { ok with one_flat := fun a h s L _ k _ => absurd k (none_lies a h s L) }
 
 /-! ## What Rule 3 promises -/
 

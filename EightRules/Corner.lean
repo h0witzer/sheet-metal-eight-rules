@@ -156,7 +156,7 @@ theorem sound : g.sheet.Sound where
     show (g.sheet.levels a.form l).Nonempty ∧ _
     rw [g.form a h]
     exact ⟨(g.lub l).nonempty, (g.lub l).bddAbove⟩
-  one_flat a s L L' h h' := by
+  one_flat a _ s L L' h h' := by
     obtain ⟨p, q, n, e⟩ := Moves.between h.1 h'.1
     exact ⟨p, q, n, fun t ht => e t ht⟩
 

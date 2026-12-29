@@ -5,4 +5,13 @@ import EightRules.Needed
 import EightRules.Wording
 import EightRules.Corner
 import EightRules.AtLeast
+import EightRules.Surface
+import EightRules.Rim
+import EightRules.NoFlat
+import EightRules.FlatFirst
+import EightRules.Ball
+import EightRules.Tools
+import EightRules.Straight
+import EightRules.Folded
+import EightRules.Bracket
 import EightRules.Rests

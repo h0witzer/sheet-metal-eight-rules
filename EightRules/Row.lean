@@ -74,10 +74,10 @@ theorem goes {s : S} {b : Unit} {f : Fiber} : (row S L x role beside tools).Goes
 theorem sound (rips : ∀ a : Answer (row S L x role beside tools), a.Rule2 → ∀ l,
     ((row S L x role beside tools).levels a.form l).Nonempty ∧ BddAbove ((row S L x role beside tools).levels a.form l)) :
     (row S L x role beside tools).Sound where
-  one_nearest h k := (goes.1 h).trans (goes.1 k).symm
+  one_nearest _ h k := (goes.1 h).trans (goes.1 k).symm
   some_nearest _ := ⟨fun _ _ => ⟨_, goes.2 rfl⟩, fun _ _ _ => ⟨_, goes.2 rfl⟩⟩
   rips a h _ l := rips a h l
-  one_flat a s M M' h h' := ⟨1, 0, by simp, fun t _ => by rw [h.1 t, h'.1 t]; simp⟩
+  one_flat a _ s M M' h h' := ⟨1, 0, by simp, fun t _ => by rw [h.1 t, h'.1 t]; simp⟩
 
 theorem has_flat (a : Answer (row S L x role beside tools)) (h : a.Rule7) {s : S} (hs : s ∈ a.left) :
     ∃ M, a.flat s = some M ∧ ∀ t : S, M t = ((a.length () * x t : ℝ) : ℂ) := by
